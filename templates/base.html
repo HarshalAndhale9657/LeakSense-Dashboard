@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Dashboard{% endblock %} · LeakSense</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5 + Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon"><i class="bi bi-shield-shaded"></i></span>
+        <span class="brand-text">Leak<span class="brand-accent">Sense</span></span>
+      </div>
+      <nav class="nav-menu">
+        <div class="nav-label">Monitoring</div>
+        <a href="{{ url_for('dashboard.index') }}" class="nav-link {{ 'active' if active_page == 'dashboard' }}">
+          <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('dashboard.alerts') }}" class="nav-link {{ 'active' if active_page == 'alerts' }}">
+          <i class="bi bi-exclamation-triangle-fill"></i><span>Alert History</span>
+        </a>
+        <a href="{{ url_for('dashboard.logs') }}" class="nav-link {{ 'active' if active_page == 'logs' }}">
+          <i class="bi bi-journal-text"></i><span>Logs</span>
+        </a>
+        <div class="nav-label">System</div>
+        <a href="{{ url_for('dashboard.settings') }}" class="nav-link {{ 'active' if active_page == 'settings' }}">
+          <i class="bi bi-sliders2"></i><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="conn-pill" id="connPill">
+          <span class="dot"></span><span id="connText">Connecting…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>{% block heading %}Dashboard{% endblock %}</h1>
+          <p class="subtitle">{% block subtitle %}Real-time gas leak monitoring{% endblock %}</p>
+        </div>
+        <div class="topbar-right">
+          <span class="badge-sim d-none" id="simBadge"><i class="bi bi-cpu"></i> SIMULATION</span>
+          <div class="clock"><i class="bi bi-clock"></i><span id="clock">--:--:--</span></div>
+        </div>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastRoot"></div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

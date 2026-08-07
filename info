@@ -1,0 +1,666 @@
+LeakSense Dashboard Software Requirements Specification (SRS)
+Project Name
+
+LeakSense – Intelligent Multi-Gas Leak Detection & Monitoring Dashboard
+
+Project Goal
+
+Build a professional real-time dashboard for an IoT-based gas leak detection system.
+
+The dashboard should:
+
+Receive live sensor data from an ESP32 over USB Serial.
+Display all sensor values in real time.
+Show system health.
+Store historical data.
+Display graphs.
+Show alerts.
+Work on Windows during development.
+Later run without any code changes on Raspberry Pi 4.
+
+The Raspberry Pi will ultimately become the standalone host.
+
+System Architecture
+                      ESP32
+                         │
+                 USB Serial (115200)
+                         │
+                         ▼
+               Python Serial Reader
+                         │
+               Validate JSON packets
+                         │
+                         ▼
+                  SQLite Database
+                         │
+                         ▼
+                  Flask Backend API
+                         │
+        ┌────────────────┴───────────────┐
+        ▼                               ▼
+Real-Time Dashboard              REST API
+Hardware
+
+ESP32
+
+Connected Sensors
+
+MQ2
+
+MQ5
+
+MQ135
+
+DHT22
+
+Flame Sensor
+
+Relay Module
+
+Exhaust Fan
+
+Buzzer
+
+I2C LCD
+
+SIM7670C GSM Module
+
+ESP32 Pin Mapping
+Device	ESP32 GPIO
+MQ2	GPIO34
+MQ5	GPIO32
+MQ135	GPIO35
+Flame DO	GPIO27
+Flame AO	GPIO33 (optional)
+DHT22	GPIO4
+LCD SDA	GPIO21
+LCD SCL	GPIO22
+Relay	GPIO26
+Buzzer	GPIO25
+LED	GPIO2
+SIM7670 RX	GPIO17
+SIM7670 TX	GPIO16
+SIM7670 PWRKEY	GPIO5
+Communication
+
+Current
+
+ESP32
+
+↓
+
+USB Serial
+
+↓
+
+Laptop
+
+Future
+
+ESP32
+
+↓
+
+USB Serial
+
+↓
+
+Raspberry Pi
+
+No change in software architecture.
+
+Only serial port changes.
+
+Windows:
+
+COM3
+
+Linux
+
+/dev/ttyUSB0
+
+or
+
+/dev/ttyACM0
+Serial Baud Rate
+
+115200
+
+JSON Packet Format
+
+ESP32 continuously sends one JSON object.
+
+Example
+
+{
+  "timestamp":"2026-08-08T12:01:15",
+
+  "mq2":235,
+
+  "mq5":182,
+
+  "mq135":301,
+
+  "temperature":30.2,
+
+  "humidity":58.4,
+
+  "flame":false,
+
+  "relay":true,
+
+  "fan":false,
+
+  "buzzer":false,
+
+  "gasDetected":false,
+
+  "gsm":"READY"
+}
+
+One packet every second.
+
+Technology Stack
+
+Backend
+
+Python 3.12+
+
+Flask
+
+Flask-SocketIO
+
+PySerial
+
+SQLite
+
+SQLAlchemy
+
+Threading
+
+Frontend
+
+HTML5
+
+CSS3
+
+Bootstrap 5
+
+JavaScript
+
+Chart.js
+
+Socket.IO Client
+
+Icons
+
+Bootstrap Icons
+
+Folder Structure
+LeakSense/
+
+│
+
+├── app.py
+
+├── config.py
+
+├── requirements.txt
+
+├── README.md
+
+│
+
+├── serial/
+
+│      serial_reader.py
+
+│
+
+├── database/
+
+│      models.py
+
+│      sensor.db
+
+│
+
+├── routes/
+
+│      dashboard.py
+
+│      api.py
+
+│
+
+├── services/
+
+│      alert_service.py
+
+│      storage_service.py
+
+│      socket_service.py
+
+│
+
+├── templates/
+
+│      dashboard.html
+
+│      logs.html
+
+│      settings.html
+
+│
+
+├── static/
+
+│      css/
+
+│
+
+│      js/
+
+│
+
+│      images/
+
+│
+
+└── utils/
+
+       logger.py
+Dashboard Pages
+1 Dashboard
+
+Home page.
+
+Contains
+
+Live Sensor Cards
+
+System Status
+
+Current Time
+
+Gas Status
+
+Flame Status
+
+Relay Status
+
+Fan Status
+
+Buzzer Status
+
+GSM Status
+
+Temperature
+
+Humidity
+
+Latest Sensor Values
+
+Live Charts
+
+2 Alert History
+
+Table
+
+Time
+
+Alert Type
+
+Sensor
+
+Value
+
+Action Taken
+
+3 Logs
+
+Every sensor packet stored.
+
+Search
+
+Filter
+
+Export CSV
+
+4 Settings
+
+Serial Port
+
+Baud Rate
+
+Gas Thresholds
+
+Dashboard Refresh Rate
+
+Theme
+
+Dashboard Layout
+------------------------------------------------
+
+LeakSense Dashboard
+
+------------------------------------------------
+
+Temperature
+
+Humidity
+
+MQ2
+
+MQ5
+
+MQ135
+
+------------------------------------------------
+
+Gas Status
+
+SAFE
+
+or
+
+LEAK DETECTED
+
+------------------------------------------------
+
+Flame
+
+Detected
+
+Not Detected
+
+------------------------------------------------
+
+Relay
+
+ON
+
+OFF
+
+------------------------------------------------
+
+Exhaust Fan
+
+ON
+
+OFF
+
+------------------------------------------------
+
+Buzzer
+
+ON
+
+OFF
+
+------------------------------------------------
+
+GSM Status
+
+READY
+
+NO SIM
+
+NETWORK
+
+SMS SENT
+
+------------------------------------------------
+
+Live Graphs
+
+------------------------------------------------
+
+Recent Alerts
+
+------------------------------------------------
+Color Theme
+
+Dark
+
+Professional
+
+Use Bootstrap 5.
+
+Cards
+
+Rounded
+
+Shadow
+
+Animations
+
+Responsive
+
+Charts
+
+Chart.js
+
+Real-time line charts
+
+MQ2
+
+MQ5
+
+MQ135
+
+Temperature
+
+Humidity
+
+Rolling 5-minute window with configurable history.
+
+Database
+
+SQLite
+
+Table
+
+sensor_data
+
+Columns
+
+id
+
+timestamp
+
+mq2
+
+mq5
+
+mq135
+
+temperature
+
+humidity
+
+flame
+
+relay
+
+fan
+
+buzzer
+
+gasDetected
+
+gsm
+
+Second table
+
+alerts
+
+id
+
+timestamp
+
+type
+
+sensor
+
+value
+
+message
+Backend Services
+Serial Reader
+
+Responsibilities
+
+Connect to COM port
+
+Read JSON
+
+Validate JSON
+
+Reconnect automatically
+
+Insert into database
+
+Emit Socket.IO events
+
+Never block Flask.
+
+Run in a background thread.
+
+Alert Service
+
+Check alarm state
+
+Log alerts
+
+Future
+
+Send SMS
+
+Socket.IO
+
+Whenever new packet arrives
+
+Broadcast
+
+sensor_update
+
+Frontend updates immediately.
+
+No page refresh.
+
+REST APIs
+
+GET
+
+/api/latest
+
+Latest sensor values.
+
+GET
+
+/api/history
+
+Historical readings.
+
+GET
+
+/api/alerts
+
+Alert history.
+
+GET
+
+/api/system
+
+System information.
+
+Future Raspberry Pi Compatibility
+
+Do NOT hardcode Windows paths.
+
+Configuration file should contain
+
+serial_port
+
+baud_rate
+
+database_path
+
+Example
+
+Windows
+
+COM3
+
+Pi
+
+/dev/ttyUSB0
+Error Handling
+
+If serial disconnects
+
+Reconnect every 5 seconds.
+
+Dashboard should display
+
+ESP32 Offline
+
+If invalid JSON
+
+Ignore packet.
+
+Log error.
+
+Never crash.
+
+Logging
+
+Create
+
+logs/
+
+Store
+
+application.log
+
+serial.log
+
+alerts.log
+
+Performance
+
+Dashboard updates
+
+1 Hz
+
+Serial
+
+115200
+
+Database writes
+
+1 record/sec
+
+Support
+
+24-hour continuous operation.
+
+Future Features (Design for Extension)
+User authentication.
+Download logs as CSV.
+MQTT support.
+Camera integration.
+Multiple ESP32 nodes.
+Raspberry Pi GPIO integration.
+GSM SMS sending and delivery logs.
+Historical analytics.
+Threshold configuration from the dashboard.
+OTA firmware update trigger for the ESP32.
+Coding Standards
+Use object-oriented design where appropriate.
+Separate backend logic, serial handling, database access, and UI.
+Add docstrings and comments.
+Use a configuration file instead of hardcoding values.
+Use environment variables for secrets if needed.
+Keep the code modular so it can run unchanged on both Windows and Raspberry Pi (except for the configured serial port).

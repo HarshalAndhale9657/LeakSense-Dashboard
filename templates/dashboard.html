@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subtitle %}Live multi-gas leak detection & environment monitoring{% endblock %}
+
+{% block content %}
+<!-- Offline banner -->
+<div class="offline-banner d-none" id="offlineBanner">
+  <i class="bi bi-wifi-off"></i> ESP32 Offline — waiting for sensor data…
+</div>
+
+<!-- Hero status band -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="hero-badge" id="heroBadge"><i class="bi bi-shield-check"></i></div>
+    <div class="hero-text">
+      <div class="hero-eyebrow">System Status</div>
+      <div class="hero-status" id="heroStatus">SAFE</div>
+      <div class="hero-sub" id="heroSub">All sensors within normal range</div>
+    </div>
+  </div>
+  <div class="hero-meta">
+    <div class="hm">
+      <div class="hm-label">Temperature</div>
+      <div class="hm-value"><span id="hm-temp">--</span>°</div>
+    </div>
+    <div class="hm">
+      <div class="hm-label">Humidity</div>
+      <div class="hm-value"><span id="hm-hum">--</span>%</div>
+    </div>
+    <div class="hm">
+      <div class="hm-label">GSM</div>
+      <div class="hm-value" id="hm-gsm" style="font-size:1.1rem">—</div>
+    </div>
+  </div>
+</section>
+
+<!-- Gas sensor gauges -->
+<div class="section-title"><i class="bi bi-cloud-haze2"></i> Gas Sensors</div>
+<section class="gauge-grid">
+  {% for s in [
+      {'id':'mq2','name':'MQ2','desc':'LPG · Smoke · Propane'},
+      {'id':'mq5','name':'MQ5','desc':'Natural Gas · LPG'},
+      {'id':'mq135','name':'MQ135','desc':'Air Quality · NH₃ · CO₂'}
+  ] %}
+  <div class="gauge-card">
+    <div class="g-name">{{ s.name }}</div>
+    <div class="g-desc">{{ s.desc }}</div>
+    <div class="gauge" id="gauge-{{ s.id }}">
+      <div class="gauge-inner">
+        <span class="gauge-value" id="gv-{{ s.id }}">--</span>
+        <span class="gauge-unit">/ 4095</span>
+      </div>
+    </div>
+    <span class="gauge-tag" id="gt-{{ s.id }}"><i class="bi bi-check-circle-fill"></i> Normal</span>
+  </div>
+  {% endfor %}
+</section>
+
+<!-- Environment + status -->
+<div class="section-title"><i class="bi bi-thermometer-half"></i> Environment & Actuators</div>
+<section class="env-grid">
+  <div class="stat-card">
+    <div class="stat-icon temp"><i class="bi bi-thermometer-half"></i></div>
+    <div class="stat-body">
+      <span class="stat-label">Temperature</span>
+      <span class="stat-value"><span id="m-temperature">--</span><small>°C</small></span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon humid"><i class="bi bi-droplet-half"></i></div>
+    <div class="stat-body">
+      <span class="stat-label">Humidity</span>
+      <span class="stat-value"><span id="m-humidity">--</span><small>%</small></span>
+    </div>
+  </div>
+</section>
+
+<section class="chips-grid">
+  <div class="chip" id="s-flame">
+    <div class="chip-ico"><i class="bi bi-fire"></i></div>
+    <div class="chip-body"><span class="chip-label">Flame</span><span class="chip-value" id="v-flame">Not Detected</span></div>
+  </div>
+  <div class="chip" id="s-relay">
+    <div class="chip-ico"><i class="bi bi-toggles"></i></div>
+    <div class="chip-body"><span class="chip-label">Relay</span><span class="chip-value" id="v-relay">OFF</span></div>
+  </div>
+  <div class="chip" id="s-fan">
+    <div class="chip-ico"><i class="bi bi-fan"></i></div>
+    <div class="chip-body"><span class="chip-label">Exhaust Fan</span><span class="chip-value" id="v-fan">OFF</span></div>
+  </div>
+  <div class="chip" id="s-buzzer">
+    <div class="chip-ico"><i class="bi bi-bell"></i></div>
+    <div class="chip-body"><span class="chip-label">Buzzer</span><span class="chip-value" id="v-buzzer">OFF</span></div>
+  </div>
+  <div class="chip" id="s-gsm">
+    <div class="chip-ico"><i class="bi bi-broadcast-pin"></i></div>
+    <div class="chip-body"><span class="chip-label">GSM Module</span><span class="chip-value" id="v-gsm">—</span></div>
+  </div>
+</section>
+
+<!-- Charts -->
+<section class="charts-grid">
+  <div class="panel">
+    <div class="panel-head">
+      <h2><i class="bi bi-graph-up"></i> Gas Sensors</h2>
+      <span class="panel-hint">Rolling live window</span>
+    </div>
+    <div class="chart-wrap"><canvas id="gasChart"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h2><i class="bi bi-thermometer-sun"></i> Temperature & Humidity</h2>
+      <span class="panel-hint">Rolling live window</span>
+    </div>
+    <div class="chart-wrap"><canvas id="envChart"></canvas></div>
+  </div>
+</section>
+
+<!-- Recent alerts -->
+<section class="panel">
+  <div class="panel-head">
+    <h2><i class="bi bi-exclamation-triangle-fill"></i> Recent Alerts</h2>
+    <a href="{{ url_for('dashboard.alerts') }}" class="panel-link">View all →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Time</th><th>Type</th><th>Sensor</th><th>Value</th><th>Message</th></tr></thead>
+      <tbody id="recentAlerts">
+        <tr><td colspan="5" class="text-center text-muted py-4">No alerts yet — all clear</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>window.LEAKSENSE = { chartWindow: {{ config.CHART_WINDOW_SECONDS }} };</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

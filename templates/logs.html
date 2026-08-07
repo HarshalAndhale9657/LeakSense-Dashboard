@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Logs{% endblock %}
+{% block heading %}Sensor Logs{% endblock %}
+{% block subtitle %}Every stored sensor packet — search, filter and export{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head flex-wrap gap-2">
+    <h2><i class="bi bi-journal-text"></i> Logs</h2>
+    <div class="d-flex gap-2 flex-wrap">
+      <div class="input-group input-group-sm log-search">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" id="logSearch"
+               placeholder="Filter by GSM status…" />
+      </div>
+      <select class="form-select form-select-sm w-auto" id="logLimit">
+        <option value="100">Last 100</option>
+        <option value="500" selected>Last 500</option>
+        <option value="1000">Last 1000</option>
+        <option value="5000">Last 5000</option>
+      </select>
+      <button class="btn btn-sm btn-outline-dark" id="refreshLogs">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+      <a class="btn btn-sm btn-success" id="exportCsv" href="/api/logs.csv">
+        <i class="bi bi-download"></i> Export CSV
+      </a>
+    </div>
+  </div>
+  <div class="table-responsive log-table">
+    <table class="table table-sm table-striped table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>ID</th><th>Time</th><th>MQ2</th><th>MQ5</th><th>MQ135</th>
+          <th>Temp</th><th>Hum</th><th>Flame</th><th>Relay</th>
+          <th>Fan</th><th>Buzzer</th><th>Gas</th><th>GSM</th>
+        </tr>
+      </thead>
+      <tbody id="logsBody">
+        <tr><td colspan="13" class="text-center text-muted py-4">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/logs.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,12 @@
+# LeakSense backend dependencies
+# Pinned to compatible ranges for reproducible installs on Windows & Raspberry Pi.
+
+Flask>=3.0,<4.0
+Flask-SocketIO>=5.3,<6.0
+Flask-SQLAlchemy>=3.1,<4.0
+SQLAlchemy>=2.0,<3.0
+pyserial>=3.5,<4.0
+python-dotenv>=1.0,<2.0
+
+# Production WSGI/Socket.IO server (threading async mode).
+simple-websocket>=1.0
