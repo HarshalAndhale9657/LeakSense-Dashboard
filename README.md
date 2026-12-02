@@ -1,145 +1,76 @@
-# LeakSense
+# LeakSense Dashboard
 
-**Intelligent Multi-Gas Leak Detection & Monitoring Dashboard**
+A real-time web dashboard for a multi-gas leak detector: it reads sensor packets from an ESP32 over USB serial, stores them in SQLite, and shows live charts and alerts in the browser.
 
-A professional, real-time dashboard for an IoT-based gas-leak detection system.
-An ESP32 streams sensor data over USB serial (JSON @ 115200 baud); LeakSense
-validates, stores, visualises, and alerts on that data — live, with no page
-refresh.
+Built as the software side of a gas-leak safety prototype; it also runs with no hardware via a built-in simulator. (The related hardware/system design is in [VayuRakshak](https://github.com/HarshalAndhale9657/VayuRakshak).)
 
-Runs **unchanged** on a Windows dev laptop and a Raspberry Pi 4 deployment.
-The *only* difference between the two is the configured serial port.
+## What it does
 
----
+- Live dashboard with sensor cards (MQ2, MQ5, MQ135, temperature, humidity, flame) and system status, updated over Socket.IO.
+- Rolling charts of recent readings (Chart.js).
+- Edge-triggered alerts: one alert when a threshold is crossed (or flame is detected), not one per packet.
+- Log page with every stored packet, text search and CSV export.
+- Settings page to change thresholds at runtime (in memory only; a restart reloads the `.env` values).
+- Background serial thread with JSON validation, auto-reconnect and an offline watchdog; invalid packets are logged and skipped.
+- Simulator mode generates synthetic packets so everything works without an ESP32.
 
-## Features
+## How it works
 
-- **Live dashboard** — sensor cards, system/hardware status, dark professional UI.
-- **Real-time charts** — rolling MQ2 / MQ5 / MQ135 / temperature / humidity graphs (Chart.js + Socket.IO, 1 Hz).
-- **Alerts** — edge-triggered threshold + flame detection, logged and toasted live.
-- **Logs** — every packet stored in SQLite, searchable, exportable to CSV.
-- **Settings** — view the serial link, live system health, and adjust gas thresholds on the fly.
-- **Resilient ingestion** — background serial thread with JSON validation, auto-reconnect, and an offline watchdog. Invalid packets are ignored & logged; the app never crashes.
-- **Simulator mode** — generate realistic synthetic data with no ESP32 attached, so the whole stack is demonstrable anywhere.
-
-## Architecture
-
+```mermaid
+flowchart LR
+  E[ESP32] -- "USB serial, JSON" --> R[Serial reader thread]
+  S[Simulator] -.-> R
+  R --> V[Validate] --> DB[(SQLite)]
+  V --> A[Alert service]
+  DB --> F[Flask + Socket.IO]
+  A --> F
+  F --> UI[Browser dashboard]
+  F --> API[REST API / CSV]
 ```
-ESP32 ──USB Serial(115200)──▶ Serial Reader (bg thread)
-                                   │  validate JSON
-                                   ▼
-                             SQLite (SQLAlchemy)
-                                   │
-                             Flask + Flask-SocketIO
-                        ┌──────────┴───────────┐
-                        ▼                      ▼
-               Real-time dashboard        REST API
+
+The ESP32 firmware is not part of this repo; it is expected to send one JSON object per line:
+
+```json
+{"timestamp":"2026-08-08T12:01:15","mq2":235,"mq5":182,"mq135":301,"temperature":30.2,"humidity":58.4,"flame":false,"relay":true,"fan":false,"buzzer":false,"gasDetected":false,"gsm":"READY"}
 ```
+
+## Quickstart
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env             # Windows: copy .env.example .env
+python app.py                    # then open http://localhost:5000
+```
+
+`SIMULATE=true` is the default in `.env.example`, so this runs without hardware. For a real ESP32 set `SIMULATE=false` and `SERIAL_PORT` (for example `COM3` on Windows or `/dev/ttyUSB0` on Linux).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SIMULATE` | `true` | Use synthetic data instead of serial |
+| `SERIAL_PORT`, `BAUD_RATE` | `COM3`, `115200` | Serial link |
+| `HOST`, `PORT` | `0.0.0.0`, `5000` | Web server |
+| `SECRET_KEY` | placeholder | Flask secret; set your own |
+| `DATABASE_PATH` | `database/sensor.db` | SQLite file |
+| `THRESHOLD_MQ2/MQ5/MQ135/TEMPERATURE` | 600/600/700/50.0 | Alert thresholds (ADC 0-4095; deg C) |
+| `OFFLINE_TIMEOUT`, `RECONNECT_INTERVAL` | 5.0, 5.0 | Watchdog and retry seconds |
+
+REST endpoints: `GET /api/latest`, `/api/history`, `/api/alerts`, `/api/logs` (`?limit`, `?search`), `/api/logs.csv`, `/api/system`; `POST /api/settings`.
 
 ## Tech stack
 
-Python 3.12 · Flask · Flask-SocketIO · Flask-SQLAlchemy · PySerial · SQLite ·
-Bootstrap 5 · Chart.js · Socket.IO · Bootstrap Icons.
+Python, Flask, Flask-SocketIO, Flask-SQLAlchemy, PySerial, SQLite, Bootstrap 5, Chart.js.
 
-## Project layout
+## Limitations
 
-```
-LeakSense/
-├── app.py                # application factory + entry point
-├── config.py             # env-driven configuration (Windows/Pi portable)
-├── extensions.py         # shared db + socketio instances
-├── requirements.txt
-├── .env.example
-├── serial_io/            # (not "serial" — that would shadow PySerial)
-│   ├── serial_reader.py  # background ingestion thread + watchdog
-│   ├── simulator.py      # synthetic packet generator
-│   └── validator.py      # JSON packet validation
-├── database/
-│   └── models.py         # SensorData + Alert ORM models
-├── routes/
-│   ├── dashboard.py      # page routes
-│   └── api.py            # REST API + CSV export
-├── services/
-│   ├── storage_service.py
-│   ├── alert_service.py
-│   └── socket_service.py
-├── templates/            # base, dashboard, alerts, logs, settings
-├── static/               # css / js / images
-└── utils/logger.py       # rotating file + console logging
-```
-
-## Getting started
-
-### 1. Install
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1        # Windows
-# source .venv/bin/activate         # Linux / Raspberry Pi
-pip install -r requirements.txt
-```
-
-### 2. Configure
-
-```powershell
-copy .env.example .env              # Windows
-# cp .env.example .env              # Linux
-```
-
-Edit `.env` as needed. Out of the box `SIMULATE=true`, so it runs with no
-hardware. To use a real ESP32, set `SIMULATE=false` and the correct port:
-
-| Platform      | `SERIAL_PORT` example |
-|---------------|-----------------------|
-| Windows       | `COM3`                |
-| Raspberry Pi  | `/dev/ttyUSB0` or `/dev/ttyACM0` |
-
-### 3. Run
-
-```powershell
-python app.py
-```
-
-Open <http://localhost:5000>.
-
-## REST API
-
-| Method | Endpoint         | Description                          |
-|--------|------------------|--------------------------------------|
-| GET    | `/api/latest`    | Most recent sensor reading           |
-| GET    | `/api/history`   | Recent readings (chronological)      |
-| GET    | `/api/alerts`    | Alert history                        |
-| GET    | `/api/logs`      | Raw sensor rows (`?limit`, `?search`)|
-| GET    | `/api/logs.csv`  | CSV export                           |
-| GET    | `/api/system`    | Connection / health + thresholds     |
-| POST   | `/api/settings`  | Update live gas thresholds           |
-
-## ESP32 packet format
-
-One JSON object per second over serial:
-
-```json
-{
-  "timestamp": "2026-08-08T12:01:15",
-  "mq2": 235, "mq5": 182, "mq135": 301,
-  "temperature": 30.2, "humidity": 58.4,
-  "flame": false, "relay": true, "fan": false, "buzzer": false,
-  "gasDetected": false, "gsm": "READY"
-}
-```
-
-## Deploying on Raspberry Pi 4
-
-No code changes. Install dependencies, copy `.env`, set
-`SERIAL_PORT=/dev/ttyUSB0` and `SIMULATE=false`, then run `python app.py`
-(optionally as a `systemd` service for 24/7 operation). The dashboard is
-reachable from any device on the LAN at `http://<pi-ip>:5000`.
-
-## Roadmap
-
-User auth · MQTT · GSM SMS delivery + logs · multiple ESP32 nodes ·
-camera integration · Pi GPIO · historical analytics · OTA firmware trigger.
+- No automated tests, and no screenshots committed yet.
+- Developed on Windows; the Raspberry Pi setup is intended (only the serial port changes) but has not been verified here.
+- Gas thresholds are raw ADC values with no calibration; the sensors are not calibrated gas measurements.
+- No authentication on the dashboard or API; CORS is open. Run on a trusted network only.
+- Runtime threshold changes are not persisted. Single device only.
+- Roadmap ideas (not implemented): MQTT, SMS alerts, multiple nodes, auth.
 
 ## License
 
-Proprietary — internal project.
+MIT, see [LICENSE](LICENSE).
